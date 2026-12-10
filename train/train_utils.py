@@ -18,13 +18,13 @@ run_epoch: train concept prediction, training steps in one epoch. Both joint and
 run_task_model_epoch: running task model only, when model is sequential or independent. Notice that task model is fast to converge since these are class labels.
 '''
 
-def train_sample(x, y, c, model:nn.Module, model_type:str, loss_function:nn.Module, optimizer:optim.Optimizer):
+def train_sample(x, y, c, model:nn.Module, model_type:str, loss_function:nn.Module, optimizer:optim.Optimizer, certainty=None):
     assert model_type in ['joint', 'independent', 'sequential'], 'model type not in joint, independent and sequential'
 
     optimizer.zero_grad()
     if model_type == 'joint':
         c_out, y_out = model(x, c)
-        loss, concept_loss, task_loss = loss_function((c_out, y_out), (c, y))
+        loss, concept_loss, task_loss = loss_function((c_out, y_out), (c, y), certainty=certainty)
         losses = (loss, concept_loss, task_loss)
         outs = (c_out, y_out)
     else:
@@ -57,7 +57,7 @@ def eval_sample(x, y, c, model:nn.Module, model_type:str, loss_function:nn.Modul
     return losses, outs
 
 # notice: attr_group_dict is before trim
-def run_epoch(model:nn.Module, model_type:str, device:torch.device, dataloaders:dict[str,DataLoader | None], loss_function:nn.Module, optimizer:optim.Optimizer, attr_group_dict:dict, writer:SummaryWriter, logger:logging, mode:str, num_epochs:int, epoch:int, anchor_model:int=0):
+def run_epoch(model:nn.Module, model_type:str, device:torch.device, dataloaders:dict[str,DataLoader | None], loss_function:nn.Module, optimizer:optim.Optimizer, attr_group_dict:dict, writer:SummaryWriter, logger:logging, mode:str, num_epochs:int, epoch:int, anchor_model:int=0, use_certainty=False):
     assert mode in ['train', 'val', 'test'], 'mode not in train, val or test'
     assert model_type in ['joint', 'independent', 'sequential'], 'model type not in joint, independent and sequential'
     group_size = [len(v) for v in attr_group_dict.values()]
@@ -85,10 +85,23 @@ def run_epoch(model:nn.Module, model_type:str, device:torch.device, dataloaders:
                 'concept_label': samples[1][1]
             }
         images, labels, concepts = samples['image'], samples['class_label'], samples['concept_label']
+        if use_certainty:
+            # use certainty
+            certainty = samples['concept_certainty'] if 'concept_certainty' in samples else None
+            certainty = certainty.to(device) if certainty is not None else None
+        else:
+            certainty = None
         x, y, c = images.to(device), labels.to(device).squeeze().type(torch.long), concepts.to(device)
         if mode == 'train':
             # model.train()
-            losses, outs = train_sample(x, y, c, model, model_type, loss_function, optimizer)
+            if not use_certainty:
+                losses, outs = train_sample(x, y, c, model, model_type, loss_function, optimizer)
+            else:
+                losses, outs = train_sample(x, y, c, model, model_type, loss_function, optimizer, certainty=certainty)
+                # if model_type == 'joint':
+                #     losses = (losses[0], losses[1], losses[2], certainty)
+                # else:
+                #     losses = (losses[0], certainty)
         else:
             # model.eval()
             losses, outs = eval_sample(x, y, c, model, model_type, loss_function)

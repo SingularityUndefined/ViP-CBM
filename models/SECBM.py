@@ -229,8 +229,8 @@ class SemanticCBM(nn.Module):
                 # nonlinear
                 if self.nonlinear:
                     # u_k = F.relu(u_k + 1 / torch.norm(z, p=2, dim=-1).unsqueeze(-1) * u_k) # u_c = z_c v (1 + 1 / norm(z_c))
-                    u_k = F.softmax(u_k, dim=-2) * u_k # u_c = softmax(z_c v)
-                    # u_k = F.relu(u_k + 1 / (torch.norm(z, p=2, dim=1).unsqueeze(1)) * u_k)
+                    # u_k = F.softmax(u_k, dim=-2) * u_k # u_c = softmax(z_c v)
+                    u_k = F.relu(u_k + 1 / (torch.norm(z, p=2, dim=1).unsqueeze(1)) * u_k)
                 # u_k = u_k.transpose(-2, -1) # in (N, k, channels)
                 u_list.append(u_k)
 
@@ -276,8 +276,8 @@ class SemanticCBM(nn.Module):
             if self.nonlinear:
                 # u_k = F.relu(u_k + 1 / torch.norm(z, p=2, dim=1).unsqueeze(1) * u_k)
 
-                u = F.softmax(u, dim=-2) * u # u_c = softmax(z_c v)
-                # u = F.relu(u + 1 / (torch.norm(z, p=2, dim=1).unsqueeze(1)) * u) # u_c = relu(z_c v + z_c v / norm(z_c))
+                # u = F.softmax(u, dim=-2) * u # u_c = softmax(z_c v)
+                u = F.relu(u + 1 / (torch.norm(z, p=2, dim=1).unsqueeze(1)) * u) # u_c = relu(z_c v + z_c v / norm(z_c))
             # u = u.transpose(-2, -1) # in (N, n_c, channels)
             logits_pred = self.concept_prediction(u, c).squeeze(-1) # in (N, n_c)
             c_pred = F.sigmoid(logits_pred)
@@ -463,18 +463,21 @@ class JointLoss(nn.Module):
         self.beta = beta
         self.use_concept_logit = use_concept_logit
         self.use_triplet_loss = use_triplet_loss
-    def forward(self, pred, target):
+    def forward(self, pred, target, certainty=None):
         c_pred, y_pred = pred[0], pred[1]
         c, y = target[0], target[1]
+        if certainty is not None:
+            certainty_weights = certainty / 4
+            # print('certainty weights', certainty_weights.mean())
         # print(c_pred.min(), c_pred.max(), y_pred.min(), y_pred.max())
         # concept prediction loss (MLC)
         if self.use_triplet_loss:
             pass
         # TODO: triplet loss
         elif self.use_concept_logit:
-            concept_loss_fn = nn.BCEWithLogitsLoss(reduction='mean')
+            concept_loss_fn = nn.BCEWithLogitsLoss(reduction='mean', weight=certainty_weights) if certainty is not None else nn.BCEWithLogitsLoss(reduction='mean')
         else:
-            concept_loss_fn = nn.BCELoss(reduction='mean')
+            concept_loss_fn = nn.BCELoss(reduction='mean', weight=certainty_weights) if certainty is not None else nn.BCELoss(reduction='mean')
         # print(c.shape, c_pred.shape)
         concept_loss = concept_loss_fn(c_pred, c)
         # target prediction loss

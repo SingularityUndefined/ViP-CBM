@@ -84,16 +84,20 @@ class CBM_loss(nn.Module):
         self.alpha = alpha
         self.beta = beta
         self.use_sigmoid = use_sigmoid
-    def forward(self, pred, target):
+
+    def forward(self, pred, target, certainty=None):
         c_pred, y_pred = pred[0], pred[1]
         c, y = target[0], target[1]
         # print(c_pred.size(), y_pred.size())
         # print(c.size(), y.size())
         # concept prediction loss (MLC)
+        if certainty is not None:
+            certainty_weights = certainty / 4
+            # print('certainty weights', certainty_weights.mean())
         if self.use_sigmoid:
-            concept_loss_fn = nn.BCELoss(reduction='mean')
+            concept_loss_fn = nn.BCELoss(reduction='mean', weight=certainty_weights) if certainty is not None else nn.BCELoss(reduction='mean')
         else:
-            concept_loss_fn = nn.BCEWithLogitsLoss(reduction='mean')
+            concept_loss_fn = nn.BCEWithLogitsLoss(reduction='mean', weight=certainty_weights) if certainty is not None else nn.BCEWithLogitsLoss(reduction='mean')
         concept_loss = concept_loss_fn(c_pred, c)
         task_loss_fn = nn.CrossEntropyLoss(reduction='mean')
         task_loss = task_loss_fn(y_pred, y)

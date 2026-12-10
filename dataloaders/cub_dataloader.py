@@ -97,6 +97,7 @@ class CUB_dataset(Dataset):
         concept = torch.Tensor(self.pkl[index]['attribute_label'])
         class_label = torch.Tensor([self.pkl[index]['class_label']])
         concept_certainty = torch.Tensor(self.pkl[index]['attribute_certainty'])
+        # print('certainty', concept_certainty.max(), concept_certainty.min(), concept_certainty.mean())
 
         # group_selection
         # if self.known_groups > 0:

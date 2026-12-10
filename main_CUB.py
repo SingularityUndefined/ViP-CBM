@@ -21,9 +21,9 @@ def run_main(logger, channel, emb_dim, num_epochs=400, shift='none', nonlinear=T
     n_classes = 200
     n_concepts = 112
     seed_torch(seed)
-    log_root = './FinalLogs_0528/Grouping'
+    log_root = './FinalLogs_0602/Grouping'
     # logger_root = 'SE-CBM-group/FinalLogger'
-    checkpoint_root = './FinalCheckpoints_0528'
+    checkpoint_root = './FinalCheckpoints_0602'
 
     # changing components
     # dataset_folder = 'CUB'
@@ -62,7 +62,7 @@ def run_main(logger, channel, emb_dim, num_epochs=400, shift='none', nonlinear=T
     parser.add_argument('--USE_IMAGENET_INCEPTION', type=bool, default=False)
     parser.add_argument('--normalized', type=bool, default=False)
     parser.add_argument('--used-group', type=list, default=None)
-    parser.add_argument('--device', type=str, default='cuda:2')
+    parser.add_argument('--device', type=str, default='cuda:3')
     parser.add_argument('--seed', type=int, default=seed)
     parser.add_argument('--percentage', type=int, default=percentage)
     args = parser.parse_args()
@@ -145,9 +145,9 @@ def run_main(logger, channel, emb_dim, num_epochs=400, shift='none', nonlinear=T
     print(f"Number of non-learnable parameters: {num_non_learnable_params}")
 
     if 'ViP' in model_name and 'LP' not in model_name:
-        train(model, 'joint', device, dataloaders, criterion, optimizer, attr_group_dict, writer, logger, num_epochs, checkpoint_dir, anchor_model=2) 
+        train(model, 'joint', device, dataloaders, criterion, optimizer, attr_group_dict, writer, logger, num_epochs, checkpoint_dir, anchor_model=2, use_certainty=True) 
     else:
-        train(model, 'joint', device, dataloaders, criterion, optimizer, attr_group_dict, writer, logger, num_epochs, checkpoint_dir, anchor_model=0) 
+        train(model, 'joint', device, dataloaders, criterion, optimizer, attr_group_dict, writer, logger, num_epochs, checkpoint_dir, anchor_model=0, use_certainty=True) 
     
     # save final models
     
@@ -157,14 +157,14 @@ percentage = 100
 logger_root = './FinalLogger'
 dataset_folder = 'CUB'
 logger_dir = os.path.join(logger_root, dataset_folder)
-logger_name = f'vip-0528-{percentage}.log'
+logger_name = f'vip-0603-{percentage}.log'
 logger = get_logger_file(logger_dir, logger_name)
 
 # for channel in [6, 12, 24]:
 #     for emb_dim in [16, 32, 64]:
 
-for model_name in ['ViP-CEM-anchor', 'ViP-CEM-anchor-NG']:
-    run_main(logger, 12, 32, 400, model_name=model_name, seed=3407, percentage=percentage)
+for model_name in ['ViP-CEM-anchor',  'ViP-CEM-margin', 'ViP-CEM-anchor-LP']:# , 'jointCBM-nonlinear', 'CEM', 'ProbCBM']:
+    run_main(logger, 12, 32, 400, model_name=model_name, seed=24601, percentage=percentage)
 
 # for model_name in ['CEM', 'ProbCBM', 'ViP-CEM-margin']:
 #     run_main(logger, 12, 32, 400, model_name=model_name, seed=520)

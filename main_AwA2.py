@@ -161,7 +161,7 @@ for model_name in ['ViP-CEM-anchor-NG', 'ViP-CEM-margin']:
 #         logger.info(f'error in ViP-CBM-LP with seed {seed}')
 #         continue
 
-for model_name in ['ViP-CEM-anchor', 'ViP-CEM-anchor-NG']:
+for model_name in ['ViP-CEM-anchor-NG']:
         run_main(logger, 12, 32, 250, model_name=model_name, seed=3407)
 
 # for seed in [2407, 42, 520]:
