@@ -10,7 +10,7 @@ FinalLogs_0713/
 FinalLogs_0224/
 FinalLogs_0309/
 FinalLogs_0528/
-FinalLogs_0601/
+*FinalLogs_0601/
 
 __pycache__/
 .ipynb_checkpoints/
@@ -19,6 +19,11 @@ FinalCheckpoints_0709/
 FinalCheckpoints_0224/
 FinalCheckpoints_0309/
 FinalCheckpoints_0528/
+*FinalCheckpoints_0601/
+FinalCheckpoints_0602/
+FinalCheckpoints*
+FinalLogs*
+
 SE-CBM-group/
 
 logger/
